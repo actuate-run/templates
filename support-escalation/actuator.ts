@@ -109,7 +109,7 @@ export default defineActuator({
     // The runtime gives the refund an idempotency key derived from this step: a retry can't refund twice (Stripe honours it).
     const refund = await ctx.step.do("issue-refund", { retries: 3 }, async () => {
       try {
-        return await ctx.payment.refund!({ billId, amount, reason: `Ticket ${input.ticketId}` });
+        return await ctx.payment.refund({ billId, amount, reason: `Ticket ${input.ticketId}` });
       } catch (err) {
         // A provider with no refund API (Billplz, ToyyibPay) says so with a NotSupportedError: the team refunds by hand.
         // Checked by name, and inside the step, so the outcome is stored and every replay sees the same one.
