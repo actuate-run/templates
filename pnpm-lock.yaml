@@ -9,17 +9,17 @@ importers:
   .:
     devDependencies:
       '@actuate/cli':
-        specifier: ^0.6.0
-        version: 0.6.0(@types/node@22.20.5)
+        specifier: ^0.7.0
+        version: 0.7.0(@types/node@22.20.5)
       '@actuate/providers':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@actuate/runtime':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@actuate/sdk':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.5
@@ -32,19 +32,19 @@ importers:
 
 packages:
 
-  '@actuate/cli@0.6.0':
-    resolution: {integrity: sha512-lb97fFnFMweGnFCqPbgCoDZakyGijx5XSyRxNX5l1keau/RDXNTOdbNGxa2KSVgN0NGKKRQsIc4FI5ENFArA9g==}
+  '@actuate/cli@0.7.0':
+    resolution: {integrity: sha512-V3l7nioHv7ZVmdYwj4+wd5Hzhnd3/yX5Xs3p6wdoKh6gQZWNgZP5jFdXG64t6C78383wp0gieWPtORpcy9MUUA==}
     engines: {node: '>=22'}
     hasBin: true
 
-  '@actuate/providers@0.6.0':
-    resolution: {integrity: sha512-OA+SdsdVVdLALNsZk2RSUdzcsb0EYPXJj+X/pZKG0AK9k2eNvxdEHWxXdP0x/VxR64desKi6cvju46uzniiklw==}
+  '@actuate/providers@0.7.0':
+    resolution: {integrity: sha512-ZxrbWebJxRAByDe/2tmb2yfzUdPOH5BcnWoxWsqDUmqxLwKikeVphOsUGpW+o/UdXB185ZwafBPoPO0v9eXS1w==}
 
-  '@actuate/runtime@0.6.0':
-    resolution: {integrity: sha512-HuY4QegkMcF5cssSEDnHrCqNQ4dgcf5OJVz15IHVi2nCWEuHWPV29jlRDzPnTdm/PBR/wnBmTMyoLnXg52Z74Q==}
+  '@actuate/runtime@0.7.0':
+    resolution: {integrity: sha512-aZvI8U7YqdmEX2cm8m60ScZj+xriGp2tvjLYBIHAUI2VyUyxZtvjGJuhuINIpq0cWRYfYwrcWEinMTBGt6qtXw==}
 
-  '@actuate/sdk@0.6.0':
-    resolution: {integrity: sha512-Gnnp7zg0HA/Lq0oLM5Bc26bB8QBO0m8+QExIwKCn8tCrhpmWEXZKOONzW/MCGn87xMUXplZ4ZLA9K0ogUBemhw==}
+  '@actuate/sdk@0.7.0':
+    resolution: {integrity: sha512-ZtpxX9/K5bNC9L9AZkfPH117rzNyuDPq5+O1V3kyYnCk00Tq9IJni50sdtSuZc3Uk1HcopttxYGQ2hvgm/64sA==}
 
   '@cloudflare/kv-asset-handler@0.5.0':
     resolution: {integrity: sha512-jxQYkj8dSIzc0cD6cMMNdOc1UVjqSqu8BZdor5s8cGjW2I8BjODt/kWPVdY+u9zj3ms75Q5qaZgnxUad83+eAg==}
@@ -780,8 +780,8 @@ packages:
     resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
     engines: {node: '>=18'}
 
-  create-actuate@0.6.0:
-    resolution: {integrity: sha512-AY91jnle4+qyFKfiC1HRi1JdjpJfo94gEGCWIgFjdhv59Nqet+AupTIvTU3+pXhldt1mEaf1Vk8eu0DLSNY+6g==}
+  create-actuate@0.7.0:
+    resolution: {integrity: sha512-hWwOw8uQjWVXyx6WU2miXJPSlsNeXP4xeeGpRzVVqzyXzaWtZxXpX2g3vUHdM6p860sDjVT3Ymt6B15Y+TTvZw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1080,12 +1080,12 @@ packages:
 
 snapshots:
 
-  '@actuate/cli@0.6.0(@types/node@22.20.5)':
+  '@actuate/cli@0.7.0(@types/node@22.20.5)':
     dependencies:
-      '@actuate/providers': 0.6.0
-      '@actuate/runtime': 0.6.0
-      '@actuate/sdk': 0.6.0
-      create-actuate: 0.6.0
+      '@actuate/providers': 0.7.0
+      '@actuate/runtime': 0.7.0
+      '@actuate/sdk': 0.7.0
+      create-actuate: 0.7.0
       esbuild: 0.25.12
       typescript: 5.9.3
       wrangler: 4.158.0(@types/node@22.20.5)
@@ -1095,16 +1095,16 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@actuate/providers@0.6.0':
+  '@actuate/providers@0.7.0':
     dependencies:
-      '@actuate/sdk': 0.6.0
+      '@actuate/sdk': 0.7.0
       zod: 4.6.7
 
-  '@actuate/runtime@0.6.0':
+  '@actuate/runtime@0.7.0':
     dependencies:
-      '@actuate/sdk': 0.6.0
+      '@actuate/sdk': 0.7.0
 
-  '@actuate/sdk@0.6.0':
+  '@actuate/sdk@0.7.0':
     dependencies:
       zod: 4.6.7
 
@@ -1581,7 +1581,7 @@ snapshots:
 
   cookie@1.1.1: {}
 
-  create-actuate@0.6.0: {}
+  create-actuate@0.7.0: {}
 
   debug@4.4.3:
     dependencies:
