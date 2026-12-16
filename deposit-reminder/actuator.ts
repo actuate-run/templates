@@ -22,7 +22,8 @@ export default defineActuator({
   name: "deposit_reminder",
   description:
     "Books an appointment, sends the customer a deposit payment link, reminds them if they have not paid, " +
-    "confirms the booking once paid, and sends an appointment reminder a day before.",
+    "confirms the booking once paid, and sends an appointment reminder a day before. " +
+    "The appointment must be in the future; otherwise nothing is sent and the result is INVALID_TIME.",
   config: ConfigSchema,
   input: InputSchema,
   capabilities: ["payment", "messaging"],
@@ -39,6 +40,11 @@ export default defineActuator({
       timeStyle: "short",
       timeZone: config.timeZone,
     }).format(new Date(input.appointmentIso));
+
+    // An appointment that has already started can't be held. Checked once against the host clock, before anything
+    // is saved or sent; the answer is journaled, so replays agree.
+    const upcoming = await ctx.step.do("check-appointment-time", ({ now }) => Date.parse(input.appointmentIso) > now);
+    if (!upcoming) return { status: "INVALID_TIME" as const, bookingId, reason: "appointmentIso must be in the future." };
 
     await ctx.step.do("save-booking", async () => {
       await ctx.db.sql`INSERT OR IGNORE INTO bookings (id, customer_name, contact, appointment_at, status, updated_at)

@@ -90,6 +90,29 @@ describe("deposit-reminder", () => {
     expect(sends).toBe(2);
   });
 
+  it("refuses an appointment in the past, or starting right now, before saving or sending anything", async () => {
+    const t = setup();
+    for (const appointmentIso of [new Date(NOW - 12 * DAY).toISOString(), "2026-11-01T10:00:00+08:00", new Date(NOW).toISOString()]) {
+      const run = await t.start({ ...input, appointmentIso });
+      expect(t.run(run.runId)).toMatchObject({ status: "COMPLETED", output: { status: "INVALID_TIME", bookingId: run.runId, reason: "appointmentIso must be in the future." } });
+    }
+    expect(t.rows("bookings")).toEqual([]);
+    expect(t.messages).toEqual([]);
+    expect(t.bills).toEqual([]);
+    // One second ahead is the future: the booking is taken (and, being under a day away, not reminded the day before).
+    const soon = await t.start({ ...input, appointmentIso: new Date(NOW + 1000).toISOString() });
+    expect(t.run(soon.runId).status).toBe("WAITING");
+    expect(t.rows("bookings")).toHaveLength(1);
+  });
+
+  it("judges the time once: a run that started before the appointment carries on after it has passed", async () => {
+    const t = setup();
+    const run = await t.start({ ...input, appointmentIso: new Date(NOW + HOUR).toISOString() });
+    await t.advance("2 hours"); // the appointment is now in the past; the run replays for its reminder
+    expect(t.messages[1]!.text).toMatch(/^Reminder:/);
+    expect(t.run(run.runId).status).toBe("WAITING");
+  });
+
   it("rejects a malformed appointment time before running", async () => {
     await expect(setup().start({ ...input, appointmentIso: "tomorrow" })).rejects.toThrow(/appointmentIso/);
   });

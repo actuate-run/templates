@@ -27,7 +27,7 @@ Webhook- and cron-driven actuators that replace a script you would otherwise run
 
 | Template | What it does | Capabilities | Leans on |
 | --- | --- | --- | --- |
-| [`deposit-reminder`](deposit-reminder) | Holds a booking, sends a deposit payment link, reminds if unpaid, confirms on payment, reminds the day before the appointment. | payment, messaging | `waitForEvent`, `sleepUntil` |
+| [`deposit-reminder`](deposit-reminder) | Holds a booking for a future appointment, sends a deposit payment link, reminds if unpaid, confirms on payment, reminds the day before the appointment. | payment, messaging | `waitForEvent`, `sleepUntil` |
 | [`support-escalation`](support-escalation) | LLM triage of support messages; refunds capped in code, with a human approval gate above a threshold and an audit table. | llm, messaging, payment | `waitForApproval` |
 | [`payment-reconciler`](payment-reconciler) | Records payment webhooks exactly once in SQLite and flags amounts that don't match what was expected. | messaging (optional) | idempotent `step.do` |
 | [`github-release-telegram`](github-release-telegram) | Posts a formatted Telegram message when a GitHub release is published. | messaging | webhooks |
@@ -50,7 +50,7 @@ pnpm test        # actuate test: every actuator.test.ts (node:test) and test/*.t
 pnpm check       # actuate check --platform --plan maker in every template folder
 ```
 
-Every test uses `testActuator` from `@actuate/cli/testing`: the real step engine on in-memory SQLite, recording fakes for every provider, a test clock (`t.advance` fires every sleep, timeout and retry on the way), signed approval and answer links, and the hosted platform's guards for a plan (Sandbox by default; tests that wait longer than 7 days pass `plan: "maker"`). Each template's `actuator.test.ts` is the short one new projects get; `test/<template>.test.ts` covers the rest: timeouts, rejections, retries and their idempotency keys, caps and webhook redelivery. `test/check.test.ts` also asserts that every template passes `actuate check` with no errors or warnings, stays readable (50 to 130 lines for an agent tool, 60 to 150 for an automation), ships a config its schema accepts, and ships an `actuator.test.ts` that runs in a new project; agent tools must also declare an object `output` schema. `pnpm check` uses `--plan maker` because the Sandbox plan has no messaging, payment or LLM providers.
+Every test uses `testActuator` from `@actuate/cli/testing`: the real step engine on in-memory SQLite, recording fakes for every provider, a test clock (`t.advance` fires every sleep, timeout and retry on the way), signed approval and answer links, and the hosted platform's guards for a plan (Sandbox by default; tests that wait longer than 7 days pass `plan: "maker"`). Each template's `actuator.test.ts` is the short one new projects get; `test/<template>.test.ts` covers the rest: timeouts, rejections, retries and their idempotency keys, caps and webhook redelivery. `test/check.test.ts` also asserts that every template passes `actuate check` with no errors or warnings, stays readable (50 to 130 lines for an agent tool, 60 to 150 for an automation), ships a config its schema accepts, and ships an `actuator.test.ts` that runs in a new project; agent tools must also declare an object `output` schema. `pnpm check` uses `--plan maker` because the Sandbox plan has no payment or LLM providers, and messaging capped at 50 a day.
 
 ## Contributing a template
 
