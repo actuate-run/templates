@@ -3,11 +3,12 @@
 A booking bot for clinics, salons and studios. It holds an appointment, sends the customer a deposit payment link, reminds them if they have not paid, confirms once the payment webhook arrives, and messages them again the day before the appointment.
 
 ```
-save booking → send payment link → wait for payment (reminderDelay)
-                                       ├─ paid → confirm → sleep until 24 h before → "see you tomorrow"
-                                       └─ not yet → reminder → wait (holdAfterReminder)
-                                                                 ├─ paid → confirm → …
-                                                                 └─ not paid → release slot
+check the time ─ in the past → INVALID_TIME, nothing saved or sent
+   └─ save booking → send payment link → wait for payment (reminderDelay)
+                                           ├─ paid → confirm → sleep until 24 h before → "see you tomorrow"
+                                           └─ not yet → reminder → wait (holdAfterReminder)
+                                                                     ├─ paid → confirm → …
+                                                                     └─ not paid → release slot
 ```
 
 While it waits, the run hibernates and costs nothing, whether that is two hours or two weeks.
@@ -38,12 +39,16 @@ Capabilities: `payment` (Stripe, Chip, ToyyibPay or Billplz) and `messaging` (Te
 Each booking is one run. Post it from your booking form, a chatbot, or an AI agent through the actuator's MCP tool:
 
 ```sh
+# An appointment three days from now, e.g. 2030-06-20T02:00:00.000Z. An offset works too: 2030-06-20T10:00:00+08:00.
+WHEN=$(node -p 'new Date(Date.now() + 3 * 86400000).toISOString()')
 curl -X POST localhost:8787/run -H 'content-type: application/json' -d '{
   "customerName": "Aina",
   "contact": "+60123456789",
-  "appointmentIso": "2026-11-20T10:00:00+08:00"
+  "appointmentIso": "'"$WHEN"'"
 }'
 ```
+
+`appointmentIso` must be in the future. A booking for a time that has passed ends at once with `{ "status": "INVALID_TIME", "reason": "appointmentIso must be in the future." }`, and nothing is saved or sent. Locally, keep it within a week unless you start `npx actuate dev --plan maker`: after payment the run sleeps until the day before the appointment, and the Sandbox plan, which `actuate dev` applies until you log in, allows waits of at most 7 days.
 
 `contact` is a phone number for WhatsApp, a chat ID for Telegram, or whatever your custom webhook reads as `to`. Once deployed, send the same JSON to the actuator's `/webhook` URL with your `x-actuate-secret` header.
 
@@ -53,7 +58,7 @@ curl -X POST localhost:8787/run -H 'content-type: application/json' -d '{
 | --- | --- | --- |
 | `payment.<runId>` | Your payment provider's webhook as a `PaymentEvent`. The bill's `referenceId` is the run ID. | `status: "paid"` confirms the booking; anything else counts as not paid yet. |
 
-Locally, `actuate dev` prints the payment link; opening it posts the `payment.<runId>` event, so you can click your way through the happy path. To try the reminder path, wait for `reminderDelay` or set it to `30 minutes`; `npx actuate test` runs both paths on a test clock.
+Locally, `actuate dev` prints the payment link; opening it posts the `payment.<runId>` event, so you can click your way through the happy path. From the terminal, `npx actuate event payment.<runId> '{"status":"paid"}' --local` does the same; an empty payload (`'{}'`) is not a payment and gets the reminder. To try the reminder path, wait for `reminderDelay` or set it to `30 minutes`; `npx actuate test` runs both paths on a test clock.
 
 ## Data
 
