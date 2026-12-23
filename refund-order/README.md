@@ -33,7 +33,7 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 | `currency` | `"MYR"` | Shown to the approver. |
 | `approvalThreshold` | `50` | Refunds above this wait for a manager. |
 | `maxRefund` | `500` | Hard ceiling; larger requests are cut to this. |
-| `approver` | `"@shop_manager"` | Chat ID or email that receives the signed approve / reject links. |
+| `approver` | `"owner"` | Who approves. `"owner"` emails your Actuate account; a chat ID or email address goes through your messaging provider (Telegram needs the numeric ID of a person, not an @username). They receive the signed approve / reject links. |
 | `approvalTimeout` | `"24 hours"` | After this an undecided refund is DECLINED: `1 hour`, `24 hours` or `3 days`. |
 
 Capabilities: `payment` (a provider that supports refunds, such as Stripe or Chip) and `messaging` (delivers the approval link). Locally, `actuate dev`'s fake payment provider prints each refund and always succeeds; to try a real provider, put Stripe test keys in `.dev.vars` (see `.env.example`).

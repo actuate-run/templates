@@ -2,6 +2,6 @@
   "currency": "MYR",
   "approvalThreshold": 50,
   "maxRefund": 500,
-  "approver": "@shop_manager",
+  "approver": "owner",
   "approvalTimeout": "24 hours"
 }

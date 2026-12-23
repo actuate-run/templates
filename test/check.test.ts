@@ -6,12 +6,12 @@ import { z, type Actuator } from "@actuate/sdk";
 
 const root = join(import.meta.dirname, "..");
 /** MCP-first tools an agent calls; the landing page links these folder names. */
-const AGENT_TOOLS = ["refund-order", "lead-intake", "order-status", "schedule-follow-up", "approve-message", "escalate-to-human"];
+const AGENT_TOOLS = ["approve-deploy", "refund-order", "lead-intake", "order-status", "schedule-follow-up", "approve-message", "escalate-to-human"];
 const AUTOMATIONS = ["deposit-reminder", "support-escalation", "payment-reconciler", "github-release-telegram", "daily-report"];
 const templates = readdirSync(root).filter((d) => existsSync(join(root, d, "actuator.ts")));
 
 describe("templates", () => {
-  it("ships the six agent tools and the five automations", () => {
+  it("ships the seven agent tools and the five automations", () => {
     expect(templates.sort()).toEqual([...AGENT_TOOLS, ...AUTOMATIONS].sort());
   });
 

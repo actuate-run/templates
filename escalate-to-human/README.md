@@ -17,10 +17,10 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `humanContact` | required | Chat ID or email of the person or team chat that answers. |
+| `humanContact` | `"owner"` | Who answers. `"owner"` emails your Actuate account (under `actuate dev`, the terminal), with no provider to set up. A chat ID or email address, of a person or a team chat, needs a messaging provider. |
 | `answerTimeout` | `"4 hours"` | How long to wait: `15 minutes`, `1 hour`, `4 hours` or `24 hours`. |
 
-Capability: `messaging`, which delivers the answer link (Telegram, WhatsApp, email, or a custom webhook, whose standard body carries it as `approval.answerUrl`). The link lets whoever reads it answer, so point it at a person, not at an agent.
+Capability: `messaging`, optional: it is needed only for a `humanContact` other than `"owner"`, and then delivers the answer link (Telegram, WhatsApp, email, or a custom webhook, whose standard body carries it as `approval.answerUrl`). The link lets whoever reads it answer, so point it at a person, not at an agent.
 
 ## How an agent uses this
 

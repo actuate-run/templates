@@ -1,4 +1,4 @@
 {
-  "approver": "your-reviewer-chat-id",
+  "approver": "owner",
   "approvalTimeout": "4 hours"
 }

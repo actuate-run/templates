@@ -21,7 +21,7 @@ describe("refund-order", () => {
     const t = setup();
     const run = await t.start(call);
     expect(run.status).toBe("WAITING");
-    expect(t.approvals[0]).toMatchObject({ step: "manager", notify: "@shop_manager", message: "Refund MYR 120.00, order 2291?\nReason: Arrived broken" });
+    expect(t.approvals[0]).toMatchObject({ step: "manager", notify: "owner", message: "Refund MYR 120.00, order 2291?\nReason: Arrived broken" });
     expect(t.refunds).toHaveLength(0);
     await t.approve("manager", { note: "OK, sorry Aina" });
     expect(t.run(run.runId).output).toEqual({ status: "REFUNDED", orderId: "2291", amount: 120, refundId: "refund-1", note: "OK, sorry Aina" });

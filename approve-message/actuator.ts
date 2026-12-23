@@ -1,7 +1,7 @@
 import { defineActuator, z } from "@actuate/sdk";
 
 export const ConfigSchema = z.object({
-  approver: z.string().min(1).describe("Chat ID or email of the person who reviews outgoing messages"),
+  approver: z.string().min(1).default("owner").describe('Who reviews messages: "owner" (your account\'s email), or a chat ID or email'),
   approvalTimeout: z.enum(["1 hour", "4 hours", "24 hours"]).default("4 hours"),
 });
 

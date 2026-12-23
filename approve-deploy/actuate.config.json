@@ -1,0 +1,8 @@
+{
+  "repo": "your-org/your-repo",
+  "branch": "main",
+  "workflow": "deploy.yml",
+  "dryRun": true,
+  "approver": "owner",
+  "approvalTimeout": "4 hours"
+}
