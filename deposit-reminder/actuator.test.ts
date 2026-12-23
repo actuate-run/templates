@@ -29,3 +29,10 @@ test("reminds once, then releases the slot if the deposit never arrives", async 
   assert.match(t.messages[1]!.text, /^Reminder: your MYR 50.00 deposit/);
   assert.match(t.messages[2]!.text, /has been released/);
 });
+
+test("refuses an appointment in the past, before anything is sent", async () => {
+  const t = testActuator(actuator, { now });
+  const run = await t.start({ ...booking, appointmentIso: "2026-11-01T10:00:00+08:00" });
+  assert.equal((t.run(run.runId).output as { status: string }).status, "INVALID_TIME");
+  assert.equal(t.messages.length, 0);
+});
