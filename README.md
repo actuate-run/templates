@@ -20,6 +20,8 @@ Small, MCP-first tools an AI agent calls. Each one is the deterministic half of 
 | [`order-status`](order-status) | `order_status` | Read-only order lookup over the actuator's own SQLite, scoped to the customer's email. | parameterised `ctx.db` |
 | [`schedule-follow-up`](schedule-follow-up) | `schedule_follow_up` | Sends a message at a validated future time unless the customer replies first. | `waitForEvent({ until })` |
 | [`approve-message`](approve-message) | `approve_message` | A person approves, edits or rejects the agent's draft before anything is sent. | `waitForApproval` |
+| [`fix-record`](fix-record) | `fix_customer_record` | Changes one allowed field on one Supabase row after a person sees the old and new value. The agent never holds the database key. | `waitForApproval`, `http` |
+| [`pack-when-paid`](pack-when-paid) | `pack_when_paid` | Holds a bank-transfer order until the boss confirms the money is in the account, then tells the packers. A receipt works once. | `waitForApproval` |
 | [`escalate-to-human`](escalate-to-human) | `escalate_to_human` | Opens a ticket, asks a person, and returns their answer (or a clear timeout). | `waitForInput` |
 
 ## Automations
@@ -33,6 +35,7 @@ Webhook- and cron-driven actuators that replace a script you would otherwise run
 | [`payment-reconciler`](payment-reconciler) | Records payment webhooks exactly once in SQLite and flags amounts that don't match what was expected. | messaging (optional) | idempotent `step.do` |
 | [`github-release-telegram`](github-release-telegram) | Posts a formatted Telegram message when a GitHub release is published. | messaging | webhooks |
 | [`daily-report`](daily-report) | Collects events during the day and sends a 09:00 MYT summary. | messaging | `cron` |
+| [`find-missing-orders`](find-missing-orders) | Every morning, finds WooCommerce orders that never reached Airtable, and adds them after a person says yes. | http | `cron`, `waitForApproval` |
 
 Every template folder has:
 
