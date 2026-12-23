@@ -16,7 +16,7 @@ const setup = (config: Record<string, unknown> = { alertTo: "finance-chat" }) =>
 describe("payment-reconciler", () => {
   it("records an expected payment, then matches the webhook against it", async () => {
     const t = setup();
-    expect((await t.start({ expect: { referenceId: "order-42", amount: 50 } })).output).toEqual({
+    expect((await t.start({ expect: { referenceId: "order-42", amount: 50, currency: "MYR" } })).output).toEqual({
       recorded: "expected",
       referenceId: "order-42",
     });
@@ -30,7 +30,7 @@ describe("payment-reconciler", () => {
 
   it("is idempotent: a redelivered webhook neither duplicates the row nor re-alerts", async () => {
     const t = setup();
-    await t.start({ expect: { referenceId: "order-42", amount: 80 } });
+    await t.start({ expect: { referenceId: "order-42", amount: 80, currency: "MYR" } });
     const first = await t.start(webhook);
     const again = await t.start(webhook);
     expect(first.output).toMatchObject({ verdict: "amount_mismatch", duplicate: false });
@@ -43,7 +43,7 @@ describe("payment-reconciler", () => {
 
   it("updates the row when the status changes, and keeps the first paidAt", async () => {
     const t = setup();
-    await t.start({ expect: { referenceId: "order-42", amount: 50 } });
+    await t.start({ expect: { referenceId: "order-42", amount: 50, currency: "MYR" } });
     await t.start(webhook);
     const refunded = await t.start({ ...webhook, status: "refunded", paidAt: null });
     expect(refunded.output).toMatchObject({ verdict: "not_paid", duplicate: false });
@@ -62,7 +62,7 @@ describe("payment-reconciler", () => {
 
   it("tolerates rounding within the configured slack, and stays quiet without alertTo", async () => {
     const t = setup({ amountTolerance: 0.05 });
-    await t.start({ expect: { referenceId: "order-42", amount: 50.04 } });
+    await t.start({ expect: { referenceId: "order-42", amount: 50.04, currency: "MYR" } });
     expect((await t.start(webhook)).output).toMatchObject({ verdict: "matched" });
     expect((await t.start({ ...webhook, billId: "bill-3", referenceId: "nope" })).output).toMatchObject({ verdict: "unexpected" });
     expect(t.messages).toHaveLength(0);
@@ -72,6 +72,14 @@ describe("payment-reconciler", () => {
     const t = testActuator(actuator, { config: { alertTo: "finance-chat" }, providers: { messaging: undefined } });
     expect((await t.start(webhook)).output).toMatchObject({ verdict: "unexpected", duplicate: false });
     expect(t.rows("payments")).toHaveLength(1);
+  });
+
+  it("refuses a call that is neither, and records nothing", async () => {
+    const t = setup();
+    const { amount: _amount, ...partial } = webhook;
+    expect((await t.start(partial)).error).toMatchObject({ code: "NOT_A_PAYMENT", message: expect.stringContaining("amount") });
+    expect((await t.start({})).error).toMatchObject({ code: "NOT_A_PAYMENT" });
+    expect(t.rows("payments")).toHaveLength(0);
   });
 
   it("rejects a webhook with an unknown status", async () => {

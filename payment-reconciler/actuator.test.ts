@@ -8,7 +8,7 @@ const webhook = { provider: "chip", billId: "bill-1", referenceId: "order-42", a
 
 test("matches a paid webhook against the expected amount", async () => {
   const t = testActuator(actuator, { config });
-  await t.start({ expect: { referenceId: "order-42", amount: 50 } });
+  await t.start({ expect: { referenceId: "order-42", amount: 50, currency: "MYR" } });
   const run = await t.start(webhook, { trigger: "webhook" });
   assert.deepEqual(run.output, { recorded: "payment", billId: "bill-1", verdict: "matched", duplicate: false });
   assert.equal(t.rows("payments")[0]!.currency, "MYR");
@@ -17,7 +17,7 @@ test("matches a paid webhook against the expected amount", async () => {
 
 test("alerts on a mismatch once, however often the provider redelivers", async () => {
   const t = testActuator(actuator, { config });
-  await t.start({ expect: { referenceId: "order-42", amount: 80 } });
+  await t.start({ expect: { referenceId: "order-42", amount: 80, currency: "MYR" } });
   await t.start(webhook, { trigger: "webhook" });
   const again = await t.start(webhook, { trigger: "webhook" });
   assert.deepEqual(again.output, { recorded: "payment", billId: "bill-1", verdict: "amount_mismatch", duplicate: true });

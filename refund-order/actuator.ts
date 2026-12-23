@@ -101,8 +101,9 @@ export default defineActuator({
     let refund;
     try {
       refund = await ctx.step.do("refund", { retries: 3 }, async ({ now }) => {
-        // The runtime adds an idempotency key derived from this step, so a retry can't refund twice (Stripe honours it).
-        const result = await ctx.payment.refund({ billId: input.billId, amount, reason: input.reason || `Order ${orderId}` }).catch((err: unknown) => {
+        // One key per order, so nothing refunds twice at Stripe within a day: not this step's retries, not your own retry
+        // of a failed run (a key the runtime derives would change there), not a new run for the same order.
+        const result = await ctx.payment.refund({ billId: input.billId, amount, reason: input.reason || `Order ${orderId}`, idempotencyKey: `refund-order:${orderId}` }).catch((err: unknown) => {
           // A provider with no refund API (Billplz, ToyyibPay) says so with a NotSupportedError. Retrying can't help.
           if ((err as Error | undefined)?.name === "NotSupportedError") throw new NonRetryableError("The configured payment provider cannot issue refunds.");
           throw err;

@@ -32,7 +32,7 @@ describe("support-escalation", () => {
     const t = setup(triage("refund", 30));
     const run = await t.start(ticket);
     expect(run.output).toEqual({ outcome: "REFUNDED", amount: 30, refundStatus: "succeeded" });
-    expect(t.refunds).toEqual([{ billId: "bill-9", amount: 30, reason: "Ticket T-1", idempotencyKey: `${run.runId}:issue-refund:refund:0` }]);
+    expect(t.refunds).toEqual([{ billId: "bill-9", amount: 30, reason: "Ticket T-1", idempotencyKey: "support-escalation:T-1" }]);
     expect(t.approvals).toHaveLength(0);
     expect(decisions(t)).toEqual(["classified:refund", "refund:succeeded"]);
   });

@@ -106,10 +106,10 @@ export default defineActuator({
     }
 
     const billId = input.billId;
-    // The runtime gives the refund an idempotency key derived from this step: a retry can't refund twice (Stripe honours it).
+    // One key per ticket, so nothing refunds twice at Stripe within a day: not a retried step, nor your retry of a failed run.
     const refund = await ctx.step.do("issue-refund", { retries: 3 }, async () => {
       try {
-        return await ctx.payment.refund({ billId, amount, reason: `Ticket ${input.ticketId}` });
+        return await ctx.payment.refund({ billId, amount, reason: `Ticket ${input.ticketId}`, idempotencyKey: `support-escalation:${input.ticketId}` });
       } catch (err) {
         // A provider with no refund API (Billplz, ToyyibPay) says so with a NotSupportedError: the team refunds by hand.
         // Checked by name, and inside the step, so the outcome is stored and every replay sees the same one.

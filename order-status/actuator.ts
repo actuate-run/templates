@@ -1,4 +1,4 @@
-import { defineActuator, z } from "@actuate/sdk";
+import { ToolError, defineActuator, z } from "@actuate/sdk";
 
 export const ConfigSchema = z.object({
   // How many recent orders a lookup by email returns.
@@ -15,16 +15,12 @@ const Order = z.object({
   trackingUrl: z.url().nullable().default(null),
 });
 
-/** What an agent sends. The customer's email is always required, so one customer can't read another's order. */
-const Lookup = z.object({
-  email: z.email().transform((e) => e.toLowerCase()).describe("The customer's email address"),
+// One object, not a union: some MCP clients refuse a tool whose input is a choice between shapes.
+export const InputSchema = z.object({
+  email: z.email().transform((e) => e.toLowerCase()).optional().describe("The customer's email address. Always required to look up an order"),
   orderId: z.string().min(1).optional().describe("A specific order; omit to list the customer's recent orders"),
+  order: Order.optional().describe("Not for agents: the shop's webhook sends this when an order changes. It is ignored from anywhere else"),
 });
-
-/** What your shop's webhook sends when an order is created or changes. Ignored unless it arrives by webhook. */
-const Upsert = z.object({ order: Order });
-
-export const InputSchema = z.union([Lookup, Upsert]);
 
 export const OutputSchema = z.object({
   found: z.boolean(),
@@ -53,7 +49,7 @@ export default defineActuator({
       `CREATE INDEX orders_email ON orders (email, updated_at)`,
     ]);
 
-    if ("order" in input) {
+    if (input.order) {
       // Writes come only from your shop's webhook. The same input over MCP is refused, so an agent can never edit an order.
       if (ctx.trigger.kind !== "webhook") return { found: false, orders: [], recorded: false };
       const o = input.order;
@@ -65,6 +61,9 @@ export default defineActuator({
       );
       return { found: false, orders: [], recorded: true };
     }
+
+    // Without it, one customer could read another's order.
+    if (!input.email) throw new ToolError("EMAIL_REQUIRED", "Pass the customer's email address.");
 
     // Parameterised SELECTs only: the agent's input is always a bound value, never SQL.
     const orders = input.orderId

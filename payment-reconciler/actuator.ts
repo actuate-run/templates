@@ -1,4 +1,4 @@
-import { defineActuator, z } from "@actuate/sdk";
+import { ToolError, defineActuator, z } from "@actuate/sdk";
 
 export const ConfigSchema = z.object({
   // Who hears about mismatches. Leave empty to only record them in the `payments` table.
@@ -8,7 +8,7 @@ export const ConfigSchema = z.object({
 });
 
 /** A payment webhook, normalized from Stripe, Chip, ToyyibPay or Billplz. */
-const PaymentWebhook = z.object({
+const Payment = z.object({
   provider: z.string().min(1),
   billId: z.string().min(1),
   referenceId: z.string().min(1),
@@ -18,16 +18,16 @@ const PaymentWebhook = z.object({
   paidAt: z.iso.datetime({ offset: true }).nullable().default(null),
 });
 
-/** Register what a reference is supposed to pay, so the webhook can be checked against it. */
-const ExpectedPayment = z.object({
-  expect: z.object({
-    referenceId: z.string().min(1),
-    amount: z.number().min(0),
-    currency: z.string().length(3).toUpperCase().default("MYR"),
-  }),
+/** What a reference is supposed to pay, so the webhook can be checked against it. */
+const Expected = z.object({
+  referenceId: z.string().min(1),
+  amount: z.number().min(0),
+  currency: z.string().length(3).toUpperCase(),
 });
 
-export const InputSchema = z.union([ExpectedPayment, PaymentWebhook]);
+// One object, not a union: some MCP clients refuse a tool whose input is a choice between shapes. `run` checks that
+// a call without `expect` is a whole payment.
+export const InputSchema = Payment.partial().extend({ expect: Expected.optional().describe("Register an expected payment instead of recording one") });
 
 type Verdict = "matched" | "amount_mismatch" | "currency_mismatch" | "unexpected" | "not_paid";
 
@@ -49,7 +49,7 @@ export default defineActuator({
          PRIMARY KEY (provider, bill_id))`,
     ]);
 
-    if ("expect" in input) {
+    if (input.expect) {
       const { referenceId, amount, currency } = input.expect;
       await ctx.step.do("save-expected-payment", () =>
         ctx.db.sql`INSERT INTO expected_payments (reference_id, amount, currency, created_at)
@@ -59,7 +59,9 @@ export default defineActuator({
       return { recorded: "expected" as const, referenceId };
     }
 
-    const p = input;
+    const payment = Payment.safeParse(input);
+    if (!payment.success) throw new ToolError("NOT_A_PAYMENT", `Send expect, or a whole payment: ${payment.error.issues.map((i) => i.path.join(".")).join(", ")} missing or wrong.`);
+    const p = payment.data;
     const { verdict, expected } = await ctx.step.do("reconcile", async () => {
       const check = (verdict: Verdict, expected: string | null = null) => ({ verdict, expected });
       if (p.status !== "paid") return check("not_paid");

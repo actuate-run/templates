@@ -8,11 +8,11 @@ const setup = (payment?: PaymentProvider) => testActuator(actuator, payment ? { 
 const noBills = { createBill: async () => Promise.reject(new Error("not used")), getBill: async () => Promise.reject(new Error("not used")) };
 
 describe("refund-order", () => {
-  it("refunds at or below the threshold without asking, with an idempotency key from the step", async () => {
+  it("refunds at or below the threshold without asking, with one idempotency key per order", async () => {
     const t = setup();
     const run = await t.start({ ...call, amount: 50 });
     expect(run.output).toEqual({ status: "REFUNDED", orderId: "2291", amount: 50, refundId: "refund-1" });
-    expect(t.refunds).toEqual([{ billId: "bill-9", amount: 50, reason: "Arrived broken", idempotencyKey: `${run.runId}:refund:refund:0` }]);
+    expect(t.refunds).toEqual([{ billId: "bill-9", amount: 50, reason: "Arrived broken", idempotencyKey: "refund-order:2291" }]);
     expect(t.approvals).toHaveLength(0);
     expect(t.rows("refunds")).toEqual([expect.objectContaining({ order_id: "2291", amount: 50, status: "REFUNDED", refund_id: "refund-1" })]);
   });
@@ -89,8 +89,27 @@ describe("refund-order", () => {
     expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "PENDING", refund_id: null })]); // the order's claim
     await t.advance("10 seconds"); // 1 s, then 2 s of backoff
     expect(t.run(run.runId).output).toEqual({ status: "REFUNDED", orderId: "2291", amount: 20, refundId: "re_3" });
-    expect(new Set(keys)).toEqual(new Set([`${run.runId}:refund:refund:0`]));
+    expect(new Set(keys)).toEqual(new Set(["refund-order:2291"]));
     expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "REFUNDED", refund_id: "re_3" })]);
+  });
+
+  it("doesn't refund twice when a refund went through but its answer got lost, even from a new run", async () => {
+    const made = new Map<string, string>(); // like Stripe: a known key returns the first refund
+    let lose = true;
+    const t = setup({
+      ...noBills,
+      async refund({ idempotencyKey }) {
+        if (!made.has(idempotencyKey!)) made.set(idempotencyKey!, `re_${made.size + 1}`);
+        if (lose) throw new Error("socket hang up");
+        return { id: made.get(idempotencyKey!)!, status: "succeeded" };
+      },
+    });
+    const run = await t.start({ ...call, amount: 20 });
+    await t.advance("1 minute");
+    expect(t.run(run.runId).status).toBe("FAILED"); // the money went back, but nobody was told
+    lose = false;
+    expect((await t.start({ ...call, amount: 20 })).output).toMatchObject({ status: "REFUNDED", refundId: "re_1" });
+    expect(made.size).toBe(1);
   });
 
   it("releases the order and the key when every attempt fails, so a retry can still refund", async () => {

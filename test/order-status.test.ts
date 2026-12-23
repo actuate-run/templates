@@ -35,6 +35,14 @@ describe("order-status", () => {
     expect((await t.start({ email: "x@y.co", orderId: "A1' OR '1'='1" }, mcp)).output).toMatchObject({ found: false });
   });
 
+  it("shows nothing without the customer's email, even with the right order number", async () => {
+    const t = setup();
+    await t.start(order("A1"), webhook);
+    for (const input of [{ orderId: "A1" }, {}]) {
+      expect((await t.start(input, mcp)).error).toMatchObject({ code: "EMAIL_REQUIRED" });
+    }
+  });
+
   it("lists recent orders newest first, up to maxResults", async () => {
     const t = setup({ maxResults: 2 });
     for (const id of ["A1", "A2", "A3"]) {
