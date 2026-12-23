@@ -1,0 +1,8 @@
+{
+  "demo": true,
+  "airtableBase": "",
+  "airtableTable": "Orders",
+  "idField": "Order ID",
+  "approver": "owner",
+  "sayWhenFine": true
+}

@@ -1,0 +1,7 @@
+{
+  "demo": true,
+  "table": "customers",
+  "idColumn": "id",
+  "approver": "owner",
+  "approvalTimeout": "24 hours"
+}
