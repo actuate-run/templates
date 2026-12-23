@@ -9,7 +9,7 @@ export const ConfigSchema = z.object({
 
 export const InputSchema = z.object({
   contact: z.string().min(3).describe("Customer's phone number, chat ID or email"),
-  sendAt: z.iso.datetime({ offset: true }).describe("When to send, ISO 8601 with offset, e.g. 2026-11-20T10:00:00+08:00"),
+  sendAt: z.iso.datetime({ offset: true }).describe("When to send, ISO 8601 with offset, e.g. 2030-06-20T10:00:00+08:00"),
   message: z.string().min(1).max(1000).describe("The exact text the customer will receive"),
 });
 

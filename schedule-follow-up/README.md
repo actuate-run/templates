@@ -29,19 +29,28 @@ Capability: `messaging`.
 
 ```json
 { "method": "tools/call", "params": { "name": "schedule_follow_up", "arguments": {
-  "contact": "123456789", "sendAt": "2026-11-20T10:00:00+08:00", "message": "Hi Aina, your beans are back in stock!" } } }
+  "contact": "123456789", "sendAt": "YYYY-MM-DDT10:00:00+08:00", "message": "Hi Aina, your beans are back in stock!" } } }
 ```
+
+To try it under `npx actuate dev`, with a time three days from now:
+
+```sh
+WHEN=$(node -p 'new Date(Date.now() + 3 * 86400000).toISOString()')
+npx actuate run '{ "contact": "123456789", "sendAt": "'"$WHEN"'", "message": "Hi Aina, your beans are back in stock!" }' --local
+```
+
+The Sandbox plan waits up to 7 days, and `actuate dev` applies that until you log in. For a time further ahead, use `npx actuate dev --plan maker`.
 
 `sendAt` must be ISO 8601 with a timezone offset, so "10am" can't silently mean UTC. A bad time completes at once:
 
 ```json
-{ "status": "INVALID_TIME", "followUpId": "run_019a...", "sendAt": "2027-03-01T02:00:00.000Z", "reason": "sendAt must be within 90 days." }
+{ "status": "INVALID_TIME", "followUpId": "run_019a...", "sendAt": "2099-03-01T02:00:00.000Z", "reason": "sendAt must be within 90 days." }
 ```
 
 A good one returns `WAITING` with a `runId`; later `actuate_get_run` returns `SENT` or `CANCELLED`:
 
 ```json
-{ "status": "SENT", "followUpId": "run_019a...", "sendAt": "2026-11-20T02:00:00.000Z" }
+{ "status": "SENT", "followUpId": "run_019a...", "sendAt": "YYYY-MM-DDT02:00:00.000Z" }
 ```
 
 The tool is annotated `openWorld` (it messages customers) and not `idempotent`: calling it twice schedules two messages.
