@@ -1,7 +1,7 @@
 import { defineActuator, z } from "@actuate/sdk";
 
 export const ConfigSchema = z.object({
-  humanContact: z.string().min(1).describe("Chat ID or email of the person (or team chat) who answers escalations"),
+  humanContact: z.string().min(1).default("owner").describe('Who answers: "owner" (your account\'s email), or a chat ID or email of a person or team chat'),
   answerTimeout: z.enum(["15 minutes", "1 hour", "4 hours", "24 hours"]).default("4 hours"),
 });
 
@@ -30,8 +30,8 @@ export default defineActuator({
   config: ConfigSchema,
   input: InputSchema,
   output: OutputSchema,
-  // messaging delivers the answer link.
-  capabilities: ["messaging"],
+  // Delivers the answer link to anyone but "owner", who needs no provider.
+  optionalCapabilities: ["messaging"],
   // Each call opens a new ticket and pings a person, so a repeat is not harmless.
   hints: { openWorld: true },
   async run(ctx, input, config): Promise<z.output<typeof OutputSchema>> {

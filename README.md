@@ -15,6 +15,7 @@ Small, MCP-first tools an AI agent calls. Each one is the deterministic half of 
 | Template | Tool | What it does | Leans on |
 | --- | --- | --- | --- |
 | [`refund-order`](refund-order) | `refund_order` | Refunds an order: amount capped in code, manager approval above a threshold, once per order, audit row. | `waitForApproval`, `commitWithStep` |
+| [`approve-deploy`](approve-deploy) | `deploy_to_production` | A person approves a commit, then the actuator starts your GitHub deploy workflow. The agent never holds the token. | `waitForApproval`, `http` |
 | [`lead-intake`](lead-intake) | `lead_intake` | Saves a lead, emails day 1 and day 3, stops when they reply; REPLIED or COLD. | `waitForEvent` |
 | [`order-status`](order-status) | `order_status` | Read-only order lookup over the actuator's own SQLite, scoped to the customer's email. | parameterised `ctx.db` |
 | [`schedule-follow-up`](schedule-follow-up) | `schedule_follow_up` | Sends a message at a validated future time unless the customer replies first. | `waitForEvent({ until })` |

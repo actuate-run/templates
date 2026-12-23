@@ -19,10 +19,10 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `approver` | required | Chat ID or email that receives each draft and the signed approve / reject links. |
+| `approver` | `"owner"` | Who reviews. `"owner"` emails your Actuate account (under `actuate dev`, the terminal). A chat ID or email address goes through your messaging provider instead. They receive each draft and the signed approve / reject links. |
 | `approvalTimeout` | `"4 hours"` | After this an undecided draft EXPIRES unsent: `1 hour`, `4 hours` or `24 hours`. |
 
-Capability: `messaging`, both for the review request and the final message.
+Capability: `messaging`, for the final message, and for the review request unless `approver` is `"owner"`.
 
 ## How an agent uses this
 

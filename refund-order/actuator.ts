@@ -6,7 +6,7 @@ export const ConfigSchema = z.object({
   approvalThreshold: z.number().min(0).default(50),
   // Hard ceiling. Nothing the agent sends can refund more than this.
   maxRefund: z.number().min(0).default(500),
-  approver: z.string().min(1).default("@shop_manager").describe("Chat ID or email that receives the approval link"),
+  approver: z.string().min(1).default("owner").describe('Who approves: "owner" (your account\'s email), or a chat ID or email'),
   approvalTimeout: z.enum(["1 hour", "24 hours", "3 days"]).default("24 hours"),
 });
 
