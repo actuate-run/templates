@@ -12,7 +12,7 @@ export const ConfigSchema = z.object({
 
 export const InputSchema = z.object({
   orderId: z.string().min(1).describe("Your order ID; one refund per order"),
-  billId: z.string().min(1).describe("Payment provider bill or payment ID for the order"),
+  billId: z.string().min(1).describe("Bill ID from the payment provider: a Stripe Checkout Session ID (cs_...) or a Chip purchase ID"),
   amount: z.number().positive().describe("Refund amount in major units, e.g. 120 for RM 120.00"),
   reason: z.string().max(500).default("").describe("Why the customer is owed a refund, shown to the approver"),
 });
@@ -100,9 +100,9 @@ export default defineActuator({
 
     let refund;
     try {
-      refund = await ctx.step.do("refund", { retries: 3 }, async ({ now }) => {
-        // One key per order, so nothing refunds twice at Stripe within a day: not this step's retries, not your own retry
-        // of a failed run (a key the runtime derives would change there), not a new run for the same order.
+      refund = await ctx.step.do("refund", async ({ now }) => {
+        // No retries: a refund whose answer got lost may have gone through, and Chip takes no key to spot the repeat.
+        // At Stripe, one key per order means your own retry of a failed run, or a new run, can't refund it twice within a day.
         const result = await ctx.payment.refund({ billId: input.billId, amount, reason: input.reason || `Order ${orderId}`, idempotencyKey: `refund-order:${orderId}` }).catch((err: unknown) => {
           // A provider with no refund API (Billplz, ToyyibPay) says so with a NotSupportedError. Retrying can't help.
           if ((err as Error | undefined)?.name === "NotSupportedError") throw new NonRetryableError("The configured payment provider cannot issue refunds.");

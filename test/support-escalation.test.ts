@@ -37,6 +37,15 @@ describe("support-escalation", () => {
     expect(decisions(t)).toEqual(["classified:refund", "refund:succeeded"]);
   });
 
+  it("fails the run, and tells the customer nothing, when the provider says the refund failed", async () => {
+    const no = async () => { throw new Error("not used"); };
+    const t = setup(triage("refund", 30), { createBill: no, getBill: no, refund: async () => ({ id: "re_1", status: "failed" }) });
+    const run = await t.start(ticket);
+    await t.advance("1 hour");
+    expect(t.run(run.runId)).toMatchObject({ status: "FAILED", error: { message: "Refund re_1 failed at the payment provider." } });
+    expect(t.messages.some((m) => /refunded/.test(m.text))).toBe(false);
+  });
+
   it("waits for approval above the threshold and refunds when approved", async () => {
     const t = setup(triage("refund", 100));
     const run = await t.start(ticket);

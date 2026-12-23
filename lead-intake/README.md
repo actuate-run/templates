@@ -23,7 +23,7 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 | `businessName` | `"Studio Gerak"` | Signs the emails. |
 | `notifyTo` | `""` | Who on your team hears when a lead replies. Empty: nobody. |
 
-Capability: `messaging`, with an email provider (Resend by default in `.env.example`). Emails are sent as HTML (`format: "html"`); the lead's own words are escaped.
+Capability: `messaging`, with an email provider (Resend by default in `.env.example`). Resend needs the Maker plan; on the free Sandbox plan, use a custom webhook that sends the email. Emails are sent as HTML (`format: "html"`); the lead's own words are escaped.
 
 ## How an agent uses this
 
@@ -43,7 +43,7 @@ The tool is annotated `openWorld` (it emails people) and not `idempotent`: calli
 
 | Event | Sent by | Effect |
 | --- | --- | --- |
-| `reply.<runId>` | Your inbound-email webhook (for example a Resend or Postmark inbound route that maps the reply to the lead's run ID, e.g. via a `reply+<runId>@` address) | Ends the current wait and marks the lead REPLIED. No further emails are sent. |
+| `reply.<runId>` | Your inbound-email webhook, once it has found the run. The emails don't carry the run ID (Resend's reply-to is one fixed address), so match the sender: the `leads` table holds each lead's `email` with its run ID as `id`, or keep the `runId` the call returned. Without this, the follow-up goes out even if the lead has replied | Ends the current wait and marks the lead REPLIED. No further emails are sent. |
 
 Locally: `curl -X POST localhost:8787/events/reply.<runId> -d '{}'`.
 

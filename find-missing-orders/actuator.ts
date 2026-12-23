@@ -22,8 +22,8 @@ type Order = { id: string; name: string; total: string };
 
 const DEMO: Order[] = [
   { id: "1041", name: "Aina", total: "42.00" },
-  { id: "1042", name: "Ben", total: "120.00" },
-  { id: "1043", name: "Mei", total: "58.50" },
+  { id: "demo-1042", name: "Ben", total: "120.00" },
+  { id: "demo-1043", name: "Mei", total: "58.50" },
 ];
 const PAGE = 100;
 const ids = (orders: Order[]) => JSON.stringify(orders.map((o) => o.id));
@@ -94,8 +94,8 @@ export default defineActuator({
       await ctx.db.sql`INSERT OR IGNORE INTO missing SELECT value ->> 'id', value ->> 'name', value ->> 'total', 'OPEN', ${now} FROM json_each(${JSON.stringify(gone)})`;
       return { orders: orders.length, none: orders.length > 3 && gone.length === orders.length };
     });
-    // Includes the ones nobody answered yesterday. An order a person said no to is never asked about again.
-    const open = await ctx.step.do("list-open", () => ctx.db.query<Order>("SELECT order_id AS id, name, total FROM missing WHERE status = 'OPEN' ORDER BY order_id LIMIT 200"));
+    // Includes the ones nobody answered yesterday, but never the made-up ones once demo is off. An order a person said no to is never asked about again.
+    const open = await ctx.step.do("list-open", () => ctx.db.query<Order>("SELECT order_id AS id, name, total FROM missing WHERE status = 'OPEN' AND (order_id LIKE 'demo-%') = ? ORDER BY order_id LIMIT 200", [config.demo ? 1 : 0]));
     if (open.length === 0) {
       if (config.sayWhenFine && !config.demo) await ctx.step.do("all-fine", () => ctx.notifyOwner(`All ${checked.orders} orders from the last two days are in your records.`, { subject: "No missing orders" }));
       return { orders: checked.orders, missing: 0, added: 0 };

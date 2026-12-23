@@ -1,6 +1,6 @@
 # payment-reconciler
 
-Turns payment webhooks into a clean `payments` table in SQLite and checks every paid bill against what you expected to be paid. Webhooks are recorded exactly once however often the provider retries, and amount or currency mismatches (or payments nobody expected) trigger an alert.
+Turns payment webhooks into a clean `payments` table in SQLite and checks every paid bill against what you expected to be paid. Each webhook is recorded once however often the provider sends it, and amount or currency mismatches (or payments nobody expected) trigger an alert.
 
 ```
 expect {referenceId, amount}  → expected_payments
@@ -40,7 +40,7 @@ curl -X POST localhost:8787/run -H 'content-type: application/json' -d '{
 }'
 ```
 
-`status` is one of `pending`, `paid`, `failed`, `expired`, `refunded`. Point your provider (or a small forwarder that normalises its payload) at the actuator's `/webhook` URL with your `x-actuate-secret` header.
+`status` is one of `pending`, `paid`, `failed`, `expired`, `refunded`. Payment providers can't send this shape or the secret header themselves, so put a small forwarder in between: it checks the provider's signature, turns the payload into these fields, and posts them to the actuator's `/webhook` URL with your `x-actuate-secret` header.
 
 **An expected payment**, registered when you issue an invoice or create an order:
 

@@ -5,7 +5,7 @@ import actuator from "../deposit-reminder/actuator.js";
 const NOW = Date.parse("2026-11-02T00:00:00Z");
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const input = { customerName: "Aina", contact: "+60123456789", appointmentIso: new Date(NOW + 3 * DAY).toISOString() };
+const input = { customerName: "Aina", contact: "+60123456789", email: "aina@example.com", appointmentIso: new Date(NOW + 3 * DAY).toISOString() };
 const setup = (config: Record<string, unknown> = {}, plan?: "maker") => testActuator(actuator, { config, now: NOW, ...(plan ? { plan } : {}) });
 
 describe("deposit-reminder", () => {

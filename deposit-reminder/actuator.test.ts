@@ -4,7 +4,7 @@ import { testActuator } from "@actuate/cli/testing";
 import actuator from "./actuator.js";
 
 const now = "2026-11-02T00:00:00Z";
-const booking = { customerName: "Aina", contact: "+60123456789", appointmentIso: "2026-11-05T02:00:00Z" };
+const booking = { customerName: "Aina", contact: "+60123456789", email: "aina@example.com", appointmentIso: "2026-11-05T02:00:00Z" };
 
 test("sends a payment link, confirms on payment, and reminds the day before", async () => {
   const t = testActuator(actuator, { now });

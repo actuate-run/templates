@@ -33,7 +33,7 @@ Another shop or another place for the records? Change `shopOrders` and `airtable
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `demo` | `true` | Compare made-up orders and add nothing. |
+| `demo` | `true` | Compare made-up orders (`demo-1042` and `demo-1043`) and add nothing. They are never mixed with real ones. |
 | `shopKey` | not set | Secret. WooCommerce key, `ck_…:cs_…`. |
 | `airtableToken` | not set | Secret. |
 | `airtableBase` | `""` | Base ID, `app…`. |

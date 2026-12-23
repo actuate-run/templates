@@ -13,6 +13,7 @@ export const ConfigSchema = z.object({
 export const InputSchema = z.object({
   customerName: z.string().min(1),
   contact: z.string().min(3).describe("Phone number (WhatsApp) or chat ID (Telegram) to message"),
+  email: z.email().describe("The customer's email address, for the bill"),
   appointmentIso: z.iso.datetime({ offset: true }).describe("Appointment start, ISO 8601"),
 });
 
@@ -59,7 +60,7 @@ export default defineActuator({
         currency: config.currency,
         referenceId: bookingId,
         description: `Deposit for ${config.businessName}, ${when}`,
-        customer: { name: input.customerName },
+        customer: { name: input.customerName, email: input.email },
       });
       await ctx.db.sql`UPDATE bookings SET bill_id = ${bill.id} WHERE id = ${bookingId}`;
       await ctx.messaging.send(

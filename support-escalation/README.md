@@ -31,11 +31,11 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 | `supportTeam` | required | Chat ID or email that receives escalated tickets. |
 | `approvalTimeout` | `"24 hours"` | After this, an unanswered approval counts as declined: `4 hours`, `24 hours` or `3 days`. |
 
-Capabilities: `llm` (Anthropic, OpenAI or Google with your key), `messaging`, and `payment`. If your payment provider does not support refunds, approved refunds are recorded as `manual` and the customer is told your team will process them.
+Capabilities: `llm` (Anthropic, OpenAI or Google with your key), `messaging`, and `payment`. If your payment provider does not support refunds, approved refunds are recorded as `manual` and the customer is told your team will process them. If the provider says a refund failed, the run fails, you get an email, and the customer is told nothing: check the payment at the provider, then retry the run. LLM and payment providers need the Maker plan to deploy.
 
 ## Triggering a run
 
-One run per incoming message, from your helpdesk webhook, chat bot, or an AI agent calling the MCP tool:
+One run per incoming message, from your helpdesk webhook, chat bot, or an AI agent calling the MCP tool. There is no fake LLM: first set `ACTUATE_LLM=anthropic` and `ANTHROPIC_API_KEY` (or another provider) in `.dev.vars`, or the run fails.
 
 ```sh
 curl -X POST localhost:8787/run -H 'content-type: application/json' -d '{

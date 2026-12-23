@@ -14,6 +14,10 @@ const OVERRIDES = {
   "lead-intake": { messaging: "resend" },
 };
 
+/** These templates refund, which these providers can't do. */
+const NO_REFUNDS = ["toyyibpay", "billplz"];
+const REFUNDS = ["refund-order", "support-escalation"];
+
 const root = new URL("..", import.meta.url).pathname;
 for (const name of readdirSync(root)) {
   const file = join(root, name, "actuator.ts");
@@ -29,14 +33,16 @@ for (const name of readdirSync(root)) {
   const lines = [
     `# Provider settings for ${name}. Placeholders only: never commit real values.`,
     "# Locally, copy this to .dev.vars, then uncomment a provider and fill in its keys.",
-    "# Anything left commented out stays local: `actuate dev` prints messages and fakes payments.",
+    caps.includes("llm")
+      ? "# Left commented out, `actuate dev` prints messages and fakes payments, but LLM calls fail: set that provider first."
+      : "# Anything left commented out stays local: `actuate dev` prints messages and fakes payments.",
     "# On the hosted platform, set providers in the dashboard (Settings → Providers) instead.",
     "# Every provider and its variables: npx actuate providers",
   ];
   for (const cap of caps) {
     const chosen = OVERRIDES[name]?.[cap] ?? DEFAULTS[cap];
-    const others = Object.values(PROVIDERS).filter((p) => p.capability === cap && p.kind !== chosen).map((p) => p.kind);
-    lines.push("", `# ${cap}: ${chosen} (or ${others.join(", ")})`, `# ACTUATE_${cap.toUpperCase()}=${chosen}`);
+    const others = Object.values(PROVIDERS).filter((p) => p.capability === cap && p.kind !== chosen).map((p) => p.kind).filter((k) => !(REFUNDS.includes(name) && NO_REFUNDS.includes(k)));
+    lines.push("", `# ${cap}: ${chosen} (or ${others.join(", ")}${cap === "payment" && REFUNDS.includes(name) ? "; toyyibpay and billplz can't refund" : ""})`, `# ACTUATE_${cap.toUpperCase()}=${chosen}`);
     // Optional settings are left out; `npx actuate providers` lists them.
     for (const v of envVarsFor(chosen).filter((v) => !v.optional)) lines.push(`# ${v.name}=`);
   }

@@ -3,7 +3,6 @@ import { defineActuator, z } from "@actuate/sdk";
 export const ConfigSchema = z.object({
   chatId: z.string().min(1).describe("Telegram chat or channel ID, e.g. -1001234567890 or @my_channel"),
   includePrereleases: z.boolean().default(false),
-  includeDrafts: z.boolean().default(false),
   // Telegram caps a message at 4096 characters; long release notes are cut here.
   maxNotesLength: z.number().int().min(0).max(3500).default(1200),
 });
@@ -50,14 +49,14 @@ export default defineActuator({
   async run(ctx, input, config) {
     const { action, release, repository } = input;
     if (action !== "published") return { posted: false, reason: `action "${action}" ignored` };
-    if (release.draft && !config.includeDrafts) return { posted: false, reason: "draft" };
+    if (release.draft) return { posted: false, reason: "draft" };
     if (release.prerelease && !config.includePrereleases) return { posted: false, reason: "pre-release" };
 
     await ctx.db.migrate([
       `CREATE TABLE announced_releases (release_id INTEGER PRIMARY KEY, repo TEXT NOT NULL, tag TEXT NOT NULL, announced_at TEXT NOT NULL)`,
     ]);
 
-    // GitHub redelivers webhooks on timeouts, and people click "Redeliver". Announce each release once.
+    // People and scripts can redeliver a webhook. Announce each release once.
     const firstTime = await ctx.step.do("claim-release", async () => {
       const claimed = await ctx.db.sql`INSERT INTO announced_releases (release_id, repo, tag, announced_at)
         VALUES (${release.id}, ${repository.full_name}, ${release.tag_name}, ${new Date().toISOString()})

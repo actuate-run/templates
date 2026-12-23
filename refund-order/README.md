@@ -14,7 +14,7 @@ amount ≤ approvalThreshold → refund + audit → REFUNDED
 refund fails for good → audit → FAILED (the order can be tried again)
 ```
 
-Why not let the model call the payment API directly? Because the cap, the approval gate, the once-per-order rule and the audit row are all enforced here. Every attempt to refund an order sends the same idempotency key, made from the order ID: the step's own retries, your retry of a failed run, and a new run for the same order. Stripe answers a key it has seen in the last 24 hours with the first refund instead of making another, so check Stripe before you retry a refund that is older. If Stripe refused the first attempt, the same key may get that answer again until then. Chip has no such keys: check the payment there before you retry. The audit row is written with `ctx.db.commitWithStep`, in the same transaction that records the refund step as done, so the once-per-order check never misses a refund that went through.
+Why not let the model call the payment API directly? Because the cap, the approval gate, the once-per-order rule and the audit row are all enforced here. Every attempt to refund an order sends the same idempotency key, made from the order ID: your retry of a failed run, and a new run for the same order. Stripe answers a key it has seen in the last 24 hours with the first refund instead of making another, so check Stripe before you retry a refund that is older. If Stripe refused the first attempt, the same key may get that answer again until then. Chip has no such keys: check the payment there before you retry. The refund step never retries by itself, because a refund whose answer got lost may have gone through. The audit row is written with `ctx.db.commitWithStep`, in the same transaction that records the refund step as done, so the once-per-order check never misses a refund that went through.
 
 The actuator declares `idempotencyKey: ["orderId"]`. A call that sends no idempotency key of its own gets one made from the order ID, so a retried or rephrased call for the same order returns the run already handling it: one that is still running or waiting for the manager, or one that completed in the last 24 hours. A failed or cancelled run never matches, so the order can be tried again. The key is made from `orderId` exactly as the agent sends it.
 
@@ -36,14 +36,14 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 | `approver` | `"owner"` | Who approves. `"owner"` emails your Actuate account; a chat ID or email address goes through your messaging provider (Telegram needs the numeric ID of a person, not an @username). They receive the signed approve / reject links. |
 | `approvalTimeout` | `"24 hours"` | After this an undecided refund is DECLINED: `1 hour`, `24 hours` or `3 days`. |
 
-Capabilities: `payment` (a provider that supports refunds, such as Stripe or Chip) and `messaging` (delivers the approval link). Locally, `actuate dev`'s fake payment provider prints each refund and always succeeds; to try a real provider, put Stripe test keys in `.dev.vars` (see `.env.example`).
+Capabilities: `payment` (a provider that supports refunds, such as Stripe or Chip) and `messaging` (delivers the approval link). Payment providers need the Maker plan to deploy; `actuate dev` runs it free. Locally, `actuate dev`'s fake payment provider prints each refund and always succeeds; to try a real provider, put Stripe test keys in `.dev.vars` (see `.env.example`).
 
 ## How an agent uses this
 
 Connect your agent to the actuator's MCP endpoint and it sees a `refund_order` tool whose input schema is `orderId`, `billId`, `amount` and an optional `reason`.
 
 ```json
-{ "method": "tools/call", "params": { "name": "refund_order", "arguments": { "orderId": "2291", "billId": "pi_3Q...", "amount": 120, "reason": "Arrived broken" } } }
+{ "method": "tools/call", "params": { "name": "refund_order", "arguments": { "orderId": "2291", "billId": "cs_live_a1...", "amount": 120, "reason": "Arrived broken" } } }
 ```
 
 At or below the threshold the call completes at once, with `structuredContent`:
@@ -72,4 +72,4 @@ The tool is annotated `destructive` and `openWorld` (it moves money), so MCP cli
 
 Table `refunds`: `order_id`, `run_id`, `amount`, `status` (`PENDING` while a run holds the order, then `REFUNDED`, `DECLINED` or `FAILED`), `refund_id`, `note`, `at`. It is both the audit log and the once-per-order check.
 
-The landing page's "Refunds" flow is an excerpt of this file. For a version where an LLM also triages the customer's message, see [`support-escalation`](../support-escalation).
+For a version where an LLM also triages the customer's message, see [`support-escalation`](../support-escalation).

@@ -1,6 +1,6 @@
 # github-release-telegram
 
-Posts a tidy Telegram message every time you publish a GitHub release: repository, tag, title, release notes (trimmed) and a link. Drafts and pre-releases are skipped unless you opt in, and each release is announced once even when GitHub redelivers the webhook.
+Posts a tidy Telegram message every time you publish a GitHub release: repository, tag, title, release notes (trimmed) and a link. Drafts are never announced, pre-releases only if you opt in, and each release is announced once even when the webhook is delivered again.
 
 ```sh
 npm create actuate my-bot -- --template github-release-telegram
@@ -14,7 +14,6 @@ npx actuate test   # actuator.test.ts: fake providers and a test clock, no setup
 | --- | --- | --- |
 | `chatId` | required | Telegram chat or channel, e.g. `-1001234567890` or `@my_channel`. Add your bot to it first. |
 | `includePrereleases` | `false` | Also announce pre-releases. |
-| `includeDrafts` | `false` | Also announce drafts (GitHub only sends these for `created` / `edited`, so rarely useful). |
 | `maxNotesLength` | `1200` | Release notes longer than this are cut with `…`. |
 
 Capability: `messaging` with the Telegram provider (a bot token from @BotFather).
@@ -51,3 +50,5 @@ This actuator does not wait for events; each run finishes immediately.
 ## Data
 
 Table `announced_releases`: `release_id`, `repo`, `tag`, `announced_at`. It is how redeliveries are recognised.
+
+The release is claimed before the message is sent. If a run fails (a wrong `chatId`, or the bot isn't in the channel), fix the cause and retry that run from the dashboard: redelivering from GitHub answers `already announced` and posts nothing.

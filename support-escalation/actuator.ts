@@ -106,10 +106,13 @@ export default defineActuator({
     }
 
     const billId = input.billId;
-    // One key per ticket, so nothing refunds twice at Stripe within a day: not a retried step, nor your retry of a failed run.
-    const refund = await ctx.step.do("issue-refund", { retries: 3 }, async () => {
+    // No retries: a refund whose answer got lost may have gone through, and Chip takes no key to spot the repeat.
+    // At Stripe, one key per ticket means your own retry of a failed run can't refund it twice within a day.
+    const refund = await ctx.step.do("issue-refund", async () => {
       try {
-        return await ctx.payment.refund({ billId, amount, reason: `Ticket ${input.ticketId}`, idempotencyKey: `support-escalation:${input.ticketId}` });
+        const result = await ctx.payment.refund({ billId, amount, reason: `Ticket ${input.ticketId}`, idempotencyKey: `support-escalation:${input.ticketId}` });
+        if (result.status === "failed") throw new Error(`Refund ${result.id} failed at the payment provider.`);
+        return result;
       } catch (err) {
         // A provider with no refund API (Billplz, ToyyibPay) says so with a NotSupportedError: the team refunds by hand.
         // Checked by name, and inside the step, so the outcome is stored and every replay sees the same one.

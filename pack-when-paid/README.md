@@ -73,7 +73,7 @@ The call returns `WAITING` with a `runId`, so the bot can say *"Thanks, we're ch
 { "status": "PACK", "order": "88" }
 ```
 
-An order is packed once: calling again gives `PENDING` while the boss hasn't answered, and `ALREADY_PACKED` afterwards. After `NOT_RECEIVED` or `NO_ANSWER`, calling again asks the boss again.
+An order is packed once: calling again gives `PENDING` while the boss hasn't answered, and `ALREADY_PACKED` afterwards. After `NOT_RECEIVED` or `NO_ANSWER`, calling again asks the boss again. If the message to the packers can't be sent, the run fails and Actuate emails you: fix the chat ID and retry that run from the dashboard, because calling the tool again only answers `ALREADY_PACKED`.
 
 Error: `NOT_CONFIGURED` (`packers` is set, but there is no messaging provider).
 

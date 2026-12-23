@@ -75,22 +75,20 @@ describe("refund-order", () => {
     expect(t.refunds).toHaveLength(1);
   });
 
-  it("retries a failed refund with the same key, and writes one audit row only once it succeeds", async () => {
+  it("never repeats a refund by itself: the run fails after one attempt, and says so in the audit row", async () => {
     const keys: Array<string | undefined> = [];
     const t = setup({
       ...noBills,
       async refund(request) {
         keys.push(request.idempotencyKey);
-        return { id: `re_${keys.length}`, status: keys.length < 3 ? "failed" : "succeeded" };
+        throw new Error("socket hang up"); // it may have gone through: at Chip, a second call could pay out again
       },
     });
     const run = await t.start({ ...call, amount: 20 });
-    expect(t.run(run.runId).status).toBe("WAITING"); // backing off before the retry
-    expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "PENDING", refund_id: null })]); // the order's claim
-    await t.advance("10 seconds"); // 1 s, then 2 s of backoff
-    expect(t.run(run.runId).output).toEqual({ status: "REFUNDED", orderId: "2291", amount: 20, refundId: "re_3" });
-    expect(new Set(keys)).toEqual(new Set(["refund-order:2291"]));
-    expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "REFUNDED", refund_id: "re_3" })]);
+    await t.advance("1 hour");
+    expect(t.run(run.runId)).toMatchObject({ status: "FAILED", error: { message: "socket hang up" } });
+    expect(keys).toEqual(["refund-order:2291"]);
+    expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "FAILED", refund_id: null })]);
   });
 
   it("doesn't refund twice when a refund went through but its answer got lost, even from a new run", async () => {
@@ -112,13 +110,13 @@ describe("refund-order", () => {
     expect(made.size).toBe(1);
   });
 
-  it("releases the order and the key when every attempt fails, so a retry can still refund", async () => {
+  it("releases the order and the key when the refund fails, so a retry can still refund", async () => {
     let fail = true;
     const t = setup({ ...noBills, refund: async () => (fail ? { id: "re_x", status: "failed" } : { id: "re_ok", status: "succeeded" }) });
     const run = await t.start({ ...call, amount: 20 });
     await t.advance("1 minute");
     expect(t.run(run.runId)).toMatchObject({ status: "FAILED", error: { message: "Refund re_x failed at the payment provider." } });
-    expect(t.steps(run.runId).find((s) => s.name === "refund")).toMatchObject({ status: "FAILED", attempts: 4 });
+    expect(t.steps(run.runId).find((s) => s.name === "refund")).toMatchObject({ status: "FAILED", attempts: 1 });
     expect(t.rows("refunds")).toEqual([expect.objectContaining({ status: "FAILED", note: "Refund re_x failed at the payment provider." })]);
 
     fail = false;
